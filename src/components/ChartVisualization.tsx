@@ -89,24 +89,6 @@ const ChartVisualization = ({
           name: dataset.label,
         }));
 
-      case "pie":
-        return [
-          {
-            labels: data.labels,
-            values: data.datasets[0].data,
-            type: "pie",
-            marker: {
-              colors: [
-                "rgb(99, 102, 241)",
-                "rgb(147, 51, 234)",
-                "rgb(59, 130, 246)",
-                "rgb(16, 185, 129)",
-                "rgb(245, 158, 11)",
-              ],
-            },
-          },
-        ];
-
       case "scatter":
         const scatterColors = [
           "rgb(99, 102, 241)", // Indigo
@@ -131,6 +113,10 @@ const ChartVisualization = ({
           },
           name: dataset.label,
         }));
+
+      case "table":
+        // For table, we'll return empty array as we'll handle it separately
+        return [];
 
       default:
         return [];
@@ -165,16 +151,15 @@ const ChartVisualization = ({
         gridcolor: "rgba(0,0,0,0.1)",
         zeroline: false,
       },
-      showlegend: hasMultipleDatasets || chart.type === "pie",
-      legend:
-        hasMultipleDatasets || chart.type === "pie"
-          ? {
-              x: 0.5,
-              y: -0.1,
-              xanchor: "center" as const,
-              orientation: "h" as const,
-            }
-          : undefined,
+      showlegend: hasMultipleDatasets,
+      legend: hasMultipleDatasets
+        ? {
+            x: 0.5,
+            y: -0.1,
+            xanchor: "center" as const,
+            orientation: "h" as const,
+          }
+        : undefined,
     };
 
     return baseLayout;
@@ -218,8 +203,8 @@ const ChartVisualization = ({
   const chartTypes: Array<{ type: any; label: string; icon: string }> = [
     { type: "bar", label: "Bar Chart", icon: "📊" },
     { type: "line", label: "Line Chart", icon: "📈" },
-    // { type: "pie", label: "Pie Chart", icon: "🥧" },
     { type: "scatter", label: "Scatter Plot", icon: "⚫" },
+    { type: "table", label: "Table", icon: "📋" },
   ];
 
   if (!selectedChart) {
@@ -253,7 +238,61 @@ const ChartVisualization = ({
     );
   }
 
+  const renderTable = () => {
+    if (!selectedChart) return null;
+
+    const { data } = selectedChart;
+    const { labels, datasets } = data;
+
+    return (
+      <div className="overflow-x-auto">
+        <table className="min-w-full bg-white border border-gray-200 rounded-lg shadow-sm">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-gray-200">
+                Category
+              </th>
+              {datasets.map((dataset: any, index: number) => (
+                <th
+                  key={index}
+                  className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-gray-200"
+                >
+                  {dataset.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="bg-white divide-y divide-gray-200">
+            {labels.map((label: string, rowIndex: number) => (
+              <tr
+                key={rowIndex}
+                className={rowIndex % 2 === 0 ? "bg-white" : "bg-gray-50"}
+              >
+                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 border-r border-gray-200">
+                  {label}
+                </td>
+                {datasets.map((dataset: any, colIndex: number) => (
+                  <td
+                    key={colIndex}
+                    className="px-6 py-4 whitespace-nowrap text-sm text-gray-900"
+                  >
+                    {dataset.data[rowIndex]}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
   const renderChart = () => {
+    // Handle table rendering separately
+    if (selectedChart?.type === "table") {
+      return renderTable();
+    }
+
     if (moduleLoading || !PlotComponent) {
       return (
         <div className="flex items-center justify-center h-full">

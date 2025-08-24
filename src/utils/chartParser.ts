@@ -37,12 +37,40 @@ export function assembleStreamContent(
 }
 
 /**
- * Detects if a message contains a chart creation tool call
+ * Detects if a message contains a chart creation tool call or standalone chart JSON
  */
 export function detectChartCreation(content: string): boolean {
   // Early return for empty content
   if (!content || content.length === 0) return false;
-  return content.includes("[Calling tool create_chart]");
+
+  // Check for tool call marker
+  if (content.includes("[Calling tool create_chart]")) {
+    return true;
+  }
+
+  // Check for standalone chart JSON (has title, type, and data properties)
+  try {
+    const trimmed = content.trim();
+    if (
+      (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
+      (trimmed.startsWith("[") && trimmed.endsWith("]"))
+    ) {
+      const parsed = JSON.parse(trimmed);
+      if (
+        parsed &&
+        typeof parsed === "object" &&
+        parsed.title &&
+        parsed.type &&
+        parsed.data
+      ) {
+        return true;
+      }
+    }
+  } catch (e) {
+    // Not valid JSON, continue with other checks
+  }
+
+  return false;
 }
 
 /**
@@ -285,10 +313,33 @@ function fixStreamingJSONIssues(jsonStr: string): string {
 }
 
 /**
- * Enhanced chart data extraction for streaming responses
+ * Enhanced chart data extraction for streaming responses and standalone JSON
  */
 export function extractChartData(content: string): ServerChartData | null {
   try {
+    // Check if this is standalone JSON first
+    const trimmed = content.trim();
+    if (
+      (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
+      (trimmed.startsWith("[") && trimmed.endsWith("]"))
+    ) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (
+          parsed &&
+          typeof parsed === "object" &&
+          parsed.title &&
+          parsed.type &&
+          parsed.data
+        ) {
+          console.log("Found standalone chart JSON");
+          return parsed as ServerChartData;
+        }
+      } catch (e) {
+        // Not valid standalone JSON, continue with tool call extraction
+      }
+    }
+
     // Find the start of the tool call
     const toolCallStart = content.indexOf("[Calling tool create_chart]");
     if (toolCallStart === -1) return null;
@@ -384,6 +435,28 @@ export function extractChartData(content: string): ServerChartData | null {
 export function isStreamingComplete(content: string): boolean {
   if (!detectChartCreation(content)) return false;
 
+  // For standalone JSON, it's always complete
+  const trimmed = content.trim();
+  if (
+    (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
+    (trimmed.startsWith("[") && trimmed.endsWith("]"))
+  ) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (
+        parsed &&
+        typeof parsed === "object" &&
+        parsed.title &&
+        parsed.type &&
+        parsed.data
+      ) {
+        return true;
+      }
+    } catch (e) {
+      // Not valid JSON, continue with streaming checks
+    }
+  }
+
   // Check for end markers that indicate streaming is complete
   const endMarkers = [
     "```\n", // End of code block with newline
@@ -437,6 +510,28 @@ export function convertToChartData(serverData: ServerChartData): ChartData {
  * Enhanced text cleaning that preserves content before and after JSON
  */
 export function removeChartToolCall(content: string): string {
+  // Check if this is standalone JSON - if so, return empty string
+  const trimmed = content.trim();
+  if (
+    (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
+    (trimmed.startsWith("[") && trimmed.endsWith("]"))
+  ) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (
+        parsed &&
+        typeof parsed === "object" &&
+        parsed.title &&
+        parsed.type &&
+        parsed.data
+      ) {
+        return ""; // Standalone JSON should be removed entirely
+      }
+    } catch (e) {
+      // Not valid JSON, continue with tool call removal
+    }
+  }
+
   const toolCallStart = content.indexOf("[Calling tool create_chart]");
   if (toolCallStart === -1) return content;
 

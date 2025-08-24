@@ -1,6 +1,6 @@
 export interface ChartData {
   id: string;
-  type: "bar" | "line" | "pie" | "scatter";
+  type: "bar" | "line" | "pie" | "scatter" | "table";
   title: string;
   description: string;
   data: any;
