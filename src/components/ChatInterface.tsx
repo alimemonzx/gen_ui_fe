@@ -24,9 +24,19 @@ const MessageList = React.memo(
     }, [messages]);
 
     return (
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+      <div
+        className="flex-1 overflow-y-auto p-4 space-y-4 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100"
+        role="log"
+        aria-label="Chat messages"
+        aria-live="polite"
+        aria-atomic="false"
+      >
         {messages.map((message) => (
-          <div key={message.id}>
+          <div
+            key={message.id}
+            role="article"
+            aria-label={`${message.role} message`}
+          >
             <div
               className={`flex ${
                 message.role === "user" ? "justify-end" : "justify-start"
@@ -51,8 +61,15 @@ const MessageList = React.memo(
                   key={message.id}
                 />
                 {message.isStreaming && (
-                  <div className="flex items-center space-x-1 mt-2">
-                    <div className="animate-pulse flex space-x-1">
+                  <div
+                    className="flex items-center space-x-1 mt-2"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <div
+                      className="animate-pulse flex space-x-1"
+                      aria-hidden="true"
+                    >
                       <div className="h-1 w-1 bg-gray-500 rounded-full animate-bounce"></div>
                       <div
                         className="h-1 w-1 bg-gray-500 rounded-full animate-bounce"
@@ -68,7 +85,10 @@ const MessageList = React.memo(
                     </span>
                   </div>
                 )}
-                <p className="text-xs opacity-70 mt-1">
+                <p
+                  className="text-xs opacity-70 mt-1"
+                  aria-label="Message timestamp"
+                >
                   {message.timestamp.toLocaleTimeString()}
                 </p>
               </div>
@@ -76,16 +96,19 @@ const MessageList = React.memo(
           </div>
         ))}
         {isGenerating && (
-          <div className="flex justify-start">
+          <div className="flex justify-start" role="status" aria-live="polite">
             <div className="bg-gray-100 text-gray-800 max-w-xs lg:max-w-md px-4 py-2 rounded-lg">
               <div className="flex items-center space-x-2">
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-indigo-600"></div>
+                <div
+                  className="animate-spin rounded-full h-4 w-4 border-b-2 border-indigo-600"
+                  aria-hidden="true"
+                ></div>
                 <span className="text-sm">Generating chart...</span>
               </div>
             </div>
           </div>
         )}
-        <div ref={messagesEndRef} />
+        <div ref={messagesEndRef} aria-hidden="true" />
       </div>
     );
   }
@@ -134,7 +157,11 @@ const ChatInput = React.memo(
     return (
       <div className="border-t border-gray-200 p-4 bg-white flex-shrink-0">
         {/* Role Selection Buttons */}
-        <div className="flex space-x-3 mb-4">
+        <div
+          className="flex space-x-3 mb-4"
+          role="group"
+          aria-label="Role selection"
+        >
           <button
             onClick={() => onRoleChange("Plant Manager")}
             className={`px-4 py-2 rounded-lg font-medium transition-colors ${
@@ -143,6 +170,8 @@ const ChatInput = React.memo(
                 : "bg-gray-100 text-gray-700 hover:bg-gray-200"
             }`}
             disabled={isGenerating}
+            aria-pressed={selectedRole === "Plant Manager"}
+            aria-label="Chat as Plant Manager"
           >
             Chat as Plant Manager
           </button>
@@ -154,13 +183,19 @@ const ChatInput = React.memo(
                 : "bg-gray-100 text-gray-700 hover:bg-gray-200"
             }`}
             disabled={isGenerating}
+            aria-pressed={selectedRole === "Operations Manager"}
+            aria-label="Chat as Operations Manager"
           >
             Chat as Operations Manager
           </button>
         </div>
 
         <div className="flex items-center space-x-3">
+          <label htmlFor="chat-input" className="sr-only">
+            Message input
+          </label>
           <textarea
+            id="chat-input"
             value={inputMessage}
             onChange={handleInputChange}
             onKeyPress={handleKeyPress}
@@ -168,15 +203,23 @@ const ChatInput = React.memo(
             className="flex-1 border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
             disabled={isGenerating}
             rows={1}
+            aria-label="Type your message here"
+            aria-describedby={isGenerating ? "generating-status" : undefined}
           />
           <button
             onClick={handleSendMessage}
             disabled={isGenerating || !inputMessage.trim()}
             className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+            aria-label="Send message"
           >
             Send
           </button>
         </div>
+        {isGenerating && (
+          <div id="generating-status" className="sr-only" aria-live="polite">
+            AI is generating a response
+          </div>
+        )}
       </div>
     );
   }
@@ -249,7 +292,7 @@ const ChatInterface = React.memo(
           };
 
           const response = await fetch(
-            "http://localhost:8000/api/v1/chat/stream",
+            "http://localhost:9000/api/v1/chat/stream",
             {
               method: "POST",
               headers: {

@@ -253,9 +253,16 @@ const MessageRenderer: React.FC<MessageRendererProps> = React.memo(
 
         {/* Show chart creation notification if chart was detected */}
         {chartData && (
-          <div className="mt-3 p-3 bg-indigo-50 border border-indigo-200 rounded-lg">
+          <div
+            className="mt-3 p-3 bg-indigo-50 border border-indigo-200 rounded-lg"
+            role="status"
+            aria-live="polite"
+          >
             <div className="flex items-center gap-2">
-              <div className="w-2 h-2 bg-indigo-500 rounded-full animate-pulse"></div>
+              <div
+                className="w-2 h-2 bg-indigo-500 rounded-full animate-pulse"
+                aria-hidden="true"
+              ></div>
               <span className="text-sm text-indigo-700 font-medium">
                 Chart created: {chartData.title}
               </span>

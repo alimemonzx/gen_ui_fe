@@ -430,6 +430,71 @@ export function extractChartData(content: string): ServerChartData | null {
 }
 
 /**
+ * Parses chart data from JSON string
+ */
+export function parseChartData(jsonString: string): ChartData | null {
+  try {
+    if (!jsonString || typeof jsonString !== "string") {
+      return null;
+    }
+
+    const parsed = JSON.parse(jsonString);
+
+    // Validate required fields
+    if (!parsed || typeof parsed !== "object") {
+      return null;
+    }
+
+    if (
+      !parsed.id ||
+      !parsed.type ||
+      !parsed.title ||
+      !parsed.data ||
+      !parsed.generatedAt
+    ) {
+      return null;
+    }
+
+    // Convert generatedAt to Date object if it's a string
+    const chartData = {
+      ...parsed,
+      generatedAt:
+        typeof parsed.generatedAt === "string"
+          ? new Date(parsed.generatedAt)
+          : parsed.generatedAt,
+    };
+
+    return chartData as ChartData;
+  } catch (error) {
+    return null;
+  }
+}
+
+/**
+ * Extracts chart data from content that contains chart code blocks
+ */
+export function extractChartDataFromContent(content: string): ChartData | null {
+  if (!content || typeof content !== "string") {
+    return null;
+  }
+
+  // Look for chart code blocks
+  const chartBlockRegex = /```chart\s*\n([\s\S]*?)\n```/;
+  const match = content.match(chartBlockRegex);
+
+  if (!match) {
+    return null;
+  }
+
+  const chartDataString = match[1].trim();
+  if (!chartDataString) {
+    return null;
+  }
+
+  return parseChartData(chartDataString);
+}
+
+/**
  * For streaming: Check if we have enough content to attempt extraction
  */
 export function isStreamingComplete(content: string): boolean {

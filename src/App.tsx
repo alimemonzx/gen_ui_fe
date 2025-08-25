@@ -51,27 +51,39 @@ function App() {
   };
 
   return (
-    <div className="h-screen bg-gradient-to-br from-indigo-50 to-purple-50 flex flex-col overflow-hidden">
+    <div
+      className="h-screen bg-gradient-to-br from-indigo-50 to-purple-50 flex flex-col overflow-hidden"
+      role="main"
+    >
       <Header />
 
       <div className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-8 min-h-0">
         <div className="h-full grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Left Side - Chat Interface */}
-          <div className="card flex flex-col h-full overflow-hidden">
+          <section
+            className="card flex flex-col h-full overflow-hidden"
+            aria-labelledby="chat-heading"
+          >
             <div className="flex items-center justify-between mb-4 flex-shrink-0">
               <div>
-                <h2 className="text-xl font-semibold text-gray-900">
+                <h2
+                  id="chat-heading"
+                  className="text-xl font-semibold text-gray-900"
+                >
                   Chat with AI Assistant
                 </h2>
                 {chartHistory.length > 0 && (
-                  <p className="text-sm text-gray-500 mt-1">
+                  <p className="text-sm text-gray-500 mt-1" aria-live="polite">
                     {chartHistory.length} chart
                     {chartHistory.length !== 1 ? "s" : ""} generated
                   </p>
                 )}
               </div>
               <div className="flex items-center space-x-2">
-                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                <div
+                  className="w-2 h-2 bg-green-500 rounded-full"
+                  aria-hidden="true"
+                ></div>
                 <span className="text-sm text-gray-500">Online</span>
               </div>
             </div>
@@ -81,16 +93,19 @@ function App() {
                 onChartCreated={handleChartCreated}
               />
             </div>
-          </div>
+          </section>
 
           {/* Right Side - Chart Visualization */}
-          <div className="h-full overflow-hidden">
+          <section
+            className="h-full overflow-hidden"
+            aria-labelledby="chart-heading"
+          >
             <ChartVisualization
               selectedChart={selectedChart}
               onChangeChartType={handleChangeChartType}
               onDeleteChart={handleDeleteChart}
             />
-          </div>
+          </section>
         </div>
       </div>
     </div>

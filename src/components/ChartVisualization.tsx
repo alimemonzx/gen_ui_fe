@@ -209,14 +209,19 @@ const ChartVisualization = ({
 
   if (!selectedChart) {
     return (
-      <div className="card h-full flex items-center justify-center">
+      <div
+        className="card h-full flex items-center justify-center"
+        role="region"
+        aria-label="Chart visualization area"
+      >
         <div className="text-center py-12">
-          <div className="text-indigo-400 mb-4">
+          <div className="text-indigo-400 mb-4" aria-hidden="true">
             <svg
               className="mx-auto h-16 w-16"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
+              aria-hidden="true"
             >
               <path
                 strokeLinecap="round"
@@ -226,7 +231,10 @@ const ChartVisualization = ({
               />
             </svg>
           </div>
-          <h3 className="text-xl font-medium text-gray-900 mb-2">
+          <h3
+            id="chart-heading"
+            className="text-xl font-medium text-gray-900 mb-2"
+          >
             No chart selected
           </h3>
           <p className="text-gray-500 max-w-md">
@@ -245,16 +253,26 @@ const ChartVisualization = ({
     const { labels, datasets } = data;
 
     return (
-      <div className="overflow-x-auto">
-        <table className="min-w-full bg-white border border-gray-200 rounded-lg shadow-sm">
+      <div className="overflow-x-auto" role="region" aria-label="Data table">
+        <table
+          className="min-w-full bg-white border border-gray-200 rounded-lg shadow-sm"
+          aria-label={`${selectedChart.title} data table`}
+        >
+          <caption className="sr-only">
+            {selectedChart.title} - {selectedChart.description}
+          </caption>
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-gray-200">
+              <th
+                scope="col"
+                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-gray-200"
+              >
                 Category
               </th>
               {datasets.map((dataset: any, index: number) => (
                 <th
                   key={index}
+                  scope="col"
                   className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b border-gray-200"
                 >
                   {dataset.label}
@@ -268,9 +286,12 @@ const ChartVisualization = ({
                 key={rowIndex}
                 className={rowIndex % 2 === 0 ? "bg-white" : "bg-gray-50"}
               >
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 border-r border-gray-200">
+                <th
+                  scope="row"
+                  className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 border-r border-gray-200"
+                >
                   {label}
-                </td>
+                </th>
                 {datasets.map((dataset: any, colIndex: number) => (
                   <td
                     key={colIndex}
@@ -295,30 +316,49 @@ const ChartVisualization = ({
 
     if (moduleLoading || !PlotComponent) {
       return (
-        <div className="flex items-center justify-center h-full">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+        <div
+          className="flex items-center justify-center h-full"
+          role="status"
+          aria-live="polite"
+        >
+          <div
+            className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"
+            aria-hidden="true"
+          ></div>
           <span className="ml-2 text-gray-600">Loading chart...</span>
         </div>
       );
     }
 
     return (
-      <PlotComponent
-        data={plotData as PlotParams["data"]}
-        layout={plotLayout as PlotParams["layout"]}
-        config={plotConfig as PlotParams["config"]}
-        style={{ width: "100%", height: "100%" }}
-        useResizeHandler={true}
-      />
+      <div
+        role="img"
+        aria-label={`${selectedChart.title} - ${selectedChart.description}`}
+      >
+        <PlotComponent
+          data={plotData as PlotParams["data"]}
+          layout={plotLayout as PlotParams["layout"]}
+          config={plotConfig as PlotParams["config"]}
+          style={{ width: "100%", height: "100%" }}
+          useResizeHandler={true}
+        />
+      </div>
     );
   };
 
   return (
-    <div className={`card h-full flex flex-col`}>
+    <div
+      className={`card h-full flex flex-col`}
+      role="region"
+      aria-labelledby="chart-title"
+    >
       {/* Header with title and action buttons */}
       <div className="flex items-start justify-between mb-4 flex-wrap gap-4">
         <div className="flex-1 min-w-0">
-          <h2 className="text-xl font-semibold text-gray-900 truncate">
+          <h2
+            id="chart-title"
+            className="text-xl font-semibold text-gray-900 truncate"
+          >
             {selectedChart.title}
           </h2>
           <p className="text-gray-500 mt-1 text-sm">
@@ -329,7 +369,11 @@ const ChartVisualization = ({
         {/* Action Buttons */}
         <div className="flex items-center gap-2 flex-wrap">
           {/* Chart Type Selector */}
-          <div className="flex items-center bg-gray-100 rounded-lg p-1">
+          <div
+            className="flex items-center bg-gray-100 rounded-lg p-1"
+            role="group"
+            aria-label="Chart type selector"
+          >
             {chartTypes.map((chartType) => (
               <button
                 key={chartType.type}
@@ -340,24 +384,33 @@ const ChartVisualization = ({
                     : "text-gray-600 hover:text-gray-900"
                 }`}
                 title={chartType.label}
+                aria-pressed={selectedChart.type === chartType.type}
+                aria-label={`Switch to ${chartType.label}`}
               >
-                {chartType.icon}
+                <span aria-hidden="true">{chartType.icon}</span>
+                <span className="sr-only">{chartType.label}</span>
               </button>
             ))}
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-1">
+          <div
+            className="flex items-center gap-1"
+            role="group"
+            aria-label="Chart actions"
+          >
             <button
               onClick={handleDownloadChart}
               className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
               title="Download Chart"
+              aria-label="Download chart as image"
             >
               <svg
                 className="w-4 h-4"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
+                aria-hidden="true"
               >
                 <path
                   strokeLinecap="round"
@@ -373,12 +426,14 @@ const ChartVisualization = ({
                 onClick={onDeleteChart}
                 className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
                 title="Delete Chart"
+                aria-label="Delete chart"
               >
                 <svg
                   className="w-4 h-4"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
+                  aria-hidden="true"
                 >
                   <path
                     strokeLinecap="round"
@@ -393,12 +448,19 @@ const ChartVisualization = ({
         </div>
       </div>
 
-      <div className="flex-1 bg-white rounded-lg p-4 min-h-0">
+      <div
+        className="flex-1 bg-white rounded-lg p-4 min-h-0"
+        role="region"
+        aria-label="Chart content"
+      >
         {renderChart()}
       </div>
 
       <div className="mt-4 text-center">
-        <p className="text-sm text-gray-400">
+        <p
+          className="text-sm text-gray-400"
+          aria-label="Chart generation timestamp"
+        >
           Generated on {selectedChart.generatedAt.toLocaleString()}
         </p>
       </div>
