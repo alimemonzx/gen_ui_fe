@@ -11,17 +11,6 @@ export interface ServerChartData {
       data: number[];
     }>;
   };
-  metadata?: {
-    total_data_points: number;
-    metrics_count: number;
-    date_range?: {
-      start: string;
-      end: string;
-    };
-    available_metrics?: string[];
-    requested_metrics?: string[];
-    generation_timestamp?: string;
-  };
 }
 
 /**
@@ -40,7 +29,6 @@ export function assembleStreamContent(
  * Detects if a message contains a chart creation tool call or standalone chart JSON
  */
 export function detectChartCreation(content: string): boolean {
-  // Early return for empty content
   if (!content || content.length === 0) return false;
 
   // Check for tool call marker
@@ -48,7 +36,28 @@ export function detectChartCreation(content: string): boolean {
     return true;
   }
 
-  // Check for standalone chart JSON (has title, type, and data properties)
+  // Check for JSON in ```json code blocks
+  const jsonCodeBlockRegex = /```json\s*\n([\s\S]*?)\n```/;
+  const match = content.match(jsonCodeBlockRegex);
+  if (match) {
+    try {
+      const jsonCandidate = match[1].trim();
+      const parsed = JSON.parse(jsonCandidate);
+      if (
+        parsed &&
+        typeof parsed === "object" &&
+        parsed.title &&
+        parsed.type &&
+        parsed.data
+      ) {
+        return true;
+      }
+    } catch (e) {
+      // Not valid JSON in code block
+    }
+  }
+
+  // Check for standalone chart JSON (existing logic)
   try {
     const trimmed = content.trim();
     if (
@@ -128,7 +137,7 @@ function extractJSONFromStreamingText(text: string): string | null {
   }
 
   // Strategy 2: Look for JSON within any ``` blocks
-  const codeBlockRegex = /```[^`]*\n([\s\S]*?)\n```/;
+  const codeBlockRegex = /```[^\n]*\n([\s\S]*?)\n```/;
   const codeBlockMatch = text.match(codeBlockRegex);
 
   if (codeBlockMatch) {
@@ -336,7 +345,29 @@ export function extractChartData(content: string): ServerChartData | null {
           return parsed as ServerChartData;
         }
       } catch (e) {
-        // Not valid standalone JSON, continue with tool call extraction
+        // Not valid standalone JSON, continue with other methods
+      }
+    }
+
+    // Check for JSON in code blocks
+    const jsonBlockRegex = /```json\s*\n([\s\S]*?)\n```/;
+    const match = content.match(jsonBlockRegex);
+    if (match) {
+      try {
+        const jsonCandidate = match[1].trim();
+        const parsed = JSON.parse(jsonCandidate);
+        if (
+          parsed &&
+          typeof parsed === "object" &&
+          parsed.title &&
+          parsed.type &&
+          parsed.data
+        ) {
+          console.log("Found chart JSON in code block");
+          return parsed as ServerChartData;
+        }
+      } catch (e) {
+        console.log("Failed to parse JSON from code block:", e);
       }
     }
 
@@ -522,10 +553,31 @@ export function isStreamingComplete(content: string): boolean {
     }
   }
 
+  // Check if we have a complete JSON code block
+  const jsonCodeBlockRegex = /```json\s*\n([\s\S]*?)\n```/;
+  const match = content.match(jsonCodeBlockRegex);
+  if (match) {
+    try {
+      const jsonCandidate = match[1].trim();
+      const parsed = JSON.parse(jsonCandidate);
+      if (
+        parsed &&
+        typeof parsed === "object" &&
+        parsed.title &&
+        parsed.type &&
+        parsed.data
+      ) {
+        return true;
+      }
+    } catch (e) {
+      // JSON might be incomplete
+    }
+  }
+
   // Check for end markers that indicate streaming is complete
   const endMarkers = [
     "```\n", // End of code block with newline
-    "```", // End of code block without newline - ADD THIS
+    "```", // End of code block without newline
     "end", // SSE end event
     "This chart", // Start of explanation
     "The chart", // Alternative explanation start
@@ -557,17 +609,13 @@ export function convertToChartData(serverData: ServerChartData): ChartData {
     .replace(/\s+/g, "-")
     .toLowerCase()}-${JSON.stringify(serverData.data).length}`;
 
-  const generatedAt = serverData.metadata?.generation_timestamp
-    ? new Date(serverData.metadata.generation_timestamp)
-    : new Date();
-
   return {
     id: stableId,
     type: mapChartType(serverData.type),
     title: serverData.title,
     description: serverData.description,
     data: serverData.data,
-    generatedAt,
+    generatedAt: new Date(),
   };
 }
 
@@ -594,6 +642,28 @@ export function removeChartToolCall(content: string): string {
       }
     } catch (e) {
       // Not valid JSON, continue with tool call removal
+    }
+  }
+
+  // Check for and remove JSON code blocks
+  const jsonCodeBlockRegex = /```json\s*\n([\s\S]*?)\n```/;
+  const match = content.match(jsonCodeBlockRegex);
+  if (match) {
+    try {
+      const jsonCandidate = match[1].trim();
+      const parsed = JSON.parse(jsonCandidate);
+      if (
+        parsed &&
+        typeof parsed === "object" &&
+        parsed.title &&
+        parsed.type &&
+        parsed.data
+      ) {
+        // Remove the entire code block and return cleaned content
+        return content.replace(jsonCodeBlockRegex, "").trim();
+      }
+    } catch (e) {
+      // Not valid chart JSON, continue with other removal methods
     }
   }
 

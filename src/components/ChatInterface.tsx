@@ -292,7 +292,8 @@ const ChatInterface = React.memo(
           };
 
           const response = await fetch(
-            "http://localhost:9000/api/v1/chat/stream",
+            // "https://testing.odinn.dev/solmate/api/v1/chat/stream",
+            "http://localhost:9000/solmate/api/v1/chat/stream",
             {
               method: "POST",
               headers: {
